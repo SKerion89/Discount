@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>할인 비교 계산기</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #fff;
+      padding: 20px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .box {
+      background: #1c1c1c;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+      margin-bottom: 8px;
+      background: #2b2b2b;
+      color: #fff;
+      height: 42px;
+      box-sizing: border-box;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid #4CAF50;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 35px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 35px;
+      align-items: stretch;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .field span {
+      font-size: 12px;
+      color: #bbb;
+      margin-bottom: 6px;
+    }
+
+    button {
+      padding: 10px 14px;
+      font-size: 14px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #4CAF50;
+      color: white;
+      font-weight: bold;
+      height: 42px;
+      min-width: 70px;
+      box-sizing: border-box;
+      margin-top: 6px;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    .danger {
+      background: #d9534f;
+    }
+
+    .danger:hover {
+      background: #c9302c;
+    }
+
+    .secondary {
+      background: #555;
+    }
+
+    .secondary:hover {
+      background: #666;
+    }
+
+    .wideBtn {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+
+    .highlight {
+      color: #ffd700;
+      font-weight: bold;
+    }
+
+    .best {
+      color: #00ff99;
+      font-weight: bold;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #333;
+      text-align: center;
+    }
+
+    th {
+      background: #222;
+      color: #ffd700;
+    }
+
+    .action-col {
+      display: flex;
+      flex-direction: column;
+      width: 70px;
+    }
+
+    .action-col span {
+      font-size: 12px;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .button-placeholder {
+      width: 70px;
+      height: 42px;
+    }
+
+    .top-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+      .top-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>💰 할인 비교 계산기</h1>
+
+  <div class="box">
+    <div class="field">
+      <span>금액권 할인율 (%)</span>
+      <input type="number" id="voucherDiscount" value="6" />
+    </div>
+
+    <div class="field">
+      <span>템플릿 선택</span>
+      <select id="templateSelect"></select>
+    </div>
+
+    <div class="top-actions">
+      <button class="secondary" onclick="saveTemplate()">템플릿 저장</button>
+      <button class="secondary" onclick="loadTemplate()">템플릿 불러오기</button>
+      <button class="danger" onclick="deleteTemplate()">템플릿 삭제</button>
+      <button class="secondary" onclick="resetAll()">전체 초기화</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="box">
+      <h2 style="margin-top:0;">🛒 상품 가격 입력</h2>
+      <div id="productList"></div>
+      <button onclick="addProduct()" style="margin-top:5px;">+ 상품 추가</button>
+    </div>
+
+    <div class="box">
+      <h2 style="margin-top:0;">🏷️ 할인율 입력</h2>
+      <div id="discountList"></div>
+      <button onclick="addDiscount()" style="margin-top:5px;">+ 할인율 추가</button>
+    </div>
+  </div>
+
+  <button class="wideBtn" onclick="calculate()">📌 전체 비교 계산하기</button>
+
+  <div class="top-actions" style="margin-top:15px;">
+    <button class="secondary" onclick="copyResult()">📋 결과 복사</button>
+    <button class="secondary" onclick="downloadCSV()">⬇️ CSV 다운로드</button>
+  </div>
+
+  <div class="box" id="summary">
+    요약 결과가 여기에 표시됩니다.
+  </div>
+
+  <div class="box" id="output">
+    상세 결과가 여기에 표시됩니다.
+  </div>
+
+  <script>
+    let productCount = 0;
+    let discountCount = 0;
+    let lastCSV = "";
+    let lastCopyText = "";
+
+    const STORAGE_KEY = "discount_calc_data_v3";
+    const TEMPLATE_KEY = "discount_calc_templates_v2";
+
+    function formatMoney(num) {
+      return Math.round(num).toLocaleString() + "원";
+    }
+
+    function saveState() {
+      const products = [...document.querySelectorAll(".productPrice")].map(x => x.value);
+      const discounts = [...document.querySelectorAll(".discountRate")].map(x => x.value);
+      const maxes = [...document.querySelectorAll(".discountMax")].map(x => x.value);
+      const voucherDiscount = document.getElementById("voucherDiscount").value;
+
+      const data = { products, discounts, maxes, voucherDiscount };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+
+      try {
+        const data = JSON.parse(raw);
+
+        document.getElementById("voucherDiscount").value = data.voucherDiscount ?? 6;
+
+        document.getElementById("productList").innerHTML = "";
+        document.getElementById("discountList").innerHTML = "";
+
+        productCount = 0;
+        discountCount = 0;
+
+        if (data.products && data.products.length > 0) {
+          data.products.forEach(p => addProduct(p));
+        } else {
+          addProduct();
+        }
+
+        if (data.discounts && data.discounts.length > 0) {
+          for (let i = 0; i < data.discounts.length; i++) {
+            addDiscount(data.discounts[i], data.maxes?.[i] ?? 5000);
+          }
+        } else {
+          addDiscount(20, 5000);
+        }
+
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function resetAll() {
+      if (!confirm("전체 입력값을 초기화할까요?")) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+
+      document.getElementById("productList").innerHTML = "";
+      document.getElementById("discountList").innerHTML = "";
+
+      productCount = 0;
+      discountCount = 0;
+
+      document.getElementById("voucherDiscount").value = 6;
+      addProduct();
+      addDiscount(20, 5000);
+
+      document.getElementById("summary").innerHTML = "요약 결과가 여기에 표시됩니다.";
+      document.getElementById("output").innerHTML = "상세 결과가 여기에 표시됩니다.";
+    }
+
+    function addProduct(value = "") {
+      productCount++;
+
+      const div = document.createElement("div");
+      div.className = "row";
+      div.id = "productRow" + productCount;
+
+      const deleteBtnHtml = (productCount === 1)
+        ? `
+          <div class="action-col">
+            <span>삭제</span>
+            <div class="button-placeholder"></div>
+          </div>
+        `
+        : `
+          <div class="action-col">
+            <span>삭제</span>
+            <button class="danger" onclick="removeProduct(${productCount})">삭제</button>
+          </div>
+        `;
+
+      div.innerHTML = `
+        <div class="field">
+          <span>상품 가격 (원)</span>
+          <input type="number" class="productPrice" placeholder="예: 20000" value="${value}">
+        </div>
+        ${deleteBtnHtml}
+      `;
+
+      document.getElementById("productList").appendChild(div);
+
+      div.querySelector("input").addEventListener("input", saveState);
+      saveState();
+    }
+
+    function removeProduct(id) {
+      const row = document.getElementById("productRow" + id);
+      if (row) row.remove();
+      saveState();
+    }
+
+    function addDiscount(rate = "", max = "5000") {
+      discountCount++;
+
+      const div = document.createElement("div");
+      div.className = "row2";
+      div.id = "discountRow" + discountCount;
+
+      const deleteBtnHtml = (discountCount === 1)
+        ? `
+          <div class="action-col">
+            <span>삭제</span>
+            <div class="button-placeholder"></div>
+          </div>
+        `
+        : `
+          <div class="action-col">
+            <span>삭제</span>
+            <button class="danger" onclick="removeDiscount(${discountCount})">삭제</button>
+          </div>
+        `;
+
+      div.innerHTML = `
+        <div class="field">
+          <span>할인율 (%)</span>
+          <input type="number" class="discountRate" placeholder="예: 20" value="${rate}">
+        </div>
+        <div class="field">
+          <span>최대 할인 금액 (원)</span>
+          <input type="number" class="discountMax" placeholder="예: 5000" value="${max}">
+        </div>
+        ${deleteBtnHtml}
+      `;
+
+      document.getElementById("discountList").appendChild(div);
+
+      div.querySelectorAll("input").forEach(inp => inp.addEventListener("input", saveState));
+      saveState();
+    }
+
+    function removeDiscount(id) {
+      const row = document.getElementById("discountRow" + id);
+      if (row) row.remove();
+      saveState();
+    }
+
+    function calcScenario(price, voucherDiscount, productDiscount, maxDiscount) {
+      let discountAmount = price * (productDiscount / 100);
+      if (discountAmount > maxDiscount) discountAmount = maxDiscount;
+
+      const discountedPrice = price - discountAmount;
+      const finalPayment = discountedPrice * (1 - voucherDiscount / 100);
+      const totalDiscountRate = (1 - finalPayment / price) * 100;
+
+      return {
+        productDiscount,
+        maxDiscount,
+        discountAmount,
+        discountedPrice,
+        finalPayment,
+        totalDiscountRate
+      };
+    }
+
+    function calculate() {
+      const voucherDiscount = Number(document.getElementById("voucherDiscount").value);
+      const output = document.getElementById("output");
+      const summaryBox = document.getElementById("summary");
+
+      const productInputs = document.querySelectorAll(".productPrice");
+      const discountRates = document.querySelectorAll(".discountRate");
+      const discountMaxes = document.querySelectorAll(".discountMax");
+
+      let products = [];
+      for (let p of productInputs) {
+        const val = Number(p.value);
+        if (val > 0) products.push(val);
+      }
+
+      let discounts = [];
+      for (let i = 0; i < discountRates.length; i++) {
+        const rate = Number(discountRates[i].value);
+        const max = Number(discountMaxes[i].value);
+
+        if (rate >= 0 && rate <= 100 && max >= 0) {
+          discounts.push({ rate, max });
+        }
+      }
+
+      if (products.length === 0) {
+        output.innerHTML = "⚠️ 상품 가격을 최소 1개 이상 입력해야 해.";
+        return;
+      }
+
+      if (discounts.length === 0) {
+        output.innerHTML = "⚠️ 할인율을 최소 1개 이상 입력해야 해.";
+        return;
+      }
+
+      let winCount = {};
+      discounts.forEach(d => winCount[`${d.rate}_${d.max}`] = 0);
+
+      let bestOverall = null;
+
+      let html = `
+        📌 <span class="highlight">금액권 할인율:</span> ${voucherDiscount}%<br>
+        📌 <span class="highlight">상품 개수:</span> ${products.length}개<br>
+        📌 <span class="highlight">할인율 개수:</span> ${discounts.length}개<br><br>
+      `;
+
+      let copyText = `금액권 할인율: ${voucherDiscount}%\n상품 개수: ${products.length}\n할인율 개수: ${discounts.length}\n\n`;
+
+      let csv = "상품원가,할인율(%),최대할인,할인액,상품할인후,최종결제,총할인율(%)\n";
+
+      products.forEach((price, idx) => {
+        let scenarios = discounts.map(d => calcScenario(price, voucherDiscount, d.rate, d.max));
+
+        let best = scenarios[0];
+        for (let s of scenarios) {
+          if (s.finalPayment < best.finalPayment) best = s;
+        }
+
+        winCount[`${best.productDiscount}_${best.maxDiscount}`]++;
+
+        if (!bestOverall || best.finalPayment < bestOverall.finalPayment) {
+          bestOverall = { ...best, price };
+        }
+
+        html += `<h3>🛒 상품 ${idx + 1} (원가 ${formatMoney(price)})</h3>`;
+        html += `
+          <table>
+            <tr>
+              <th>할인율</th>
+              <th>최대 할인</th>
+              <th>할인액</th>
+              <th>상품 할인 후</th>
+              <th>최종 결제</th>
+              <th>총 할인율</th>
+            </tr>
+        `;
+
+        copyText += `상품 ${idx + 1} (원가 ${price}원)\n`;
+
+        scenarios.forEach(s => {
+          const isBest = s.finalPayment === best.finalPayment;
+
+          html += `
+            <tr>
+              <td>${s.productDiscount}%</td>
+              <td>${formatMoney(s.maxDiscount)}</td>
+              <td>${formatMoney(s.discountAmount)}</td>
+              <td>${formatMoney(s.discountedPrice)}</td>
+              <td class="${isBest ? "best" : ""}">${formatMoney(s.finalPayment)}</td>
+              <td>${s.totalDiscountRate.toFixed(2)}%</td>
+            </tr>
+          `;
+
+          copyText += `  - ${s.productDiscount}% (최대 ${s.maxDiscount}원) → 최종 ${Math.round(s.finalPayment)}원 / 총할인 ${s.totalDiscountRate.toFixed(2)}%\n`;
+
+          csv += `${price},${s.productDiscount},${s.maxDiscount},${Math.round(s.discountAmount)},${Math.round(s.discountedPrice)},${Math.round(s.finalPayment)},${s.totalDiscountRate.toFixed(2)}\n`;
+        });
+
+        html += `</table>`;
+        html += `<div class="best" style="margin-top:8px;">
+          🔥 최저 결제: ${best.productDiscount}% (최대할인 ${formatMoney(best.maxDiscount)}) → ${formatMoney(best.finalPayment)}
+          / 총 할인 ${best.totalDiscountRate.toFixed(2)}%
+        </div>`;
+
+        html += `<hr style="border: 1px solid #333; margin: 20px 0;">`;
+        copyText += "\n";
+      });
+
+      let summaryHtml = `<h2 style="margin-top:0;">📌 전체 요약</h2>`;
+
+      summaryHtml += `
+        <table>
+          <tr>
+            <th>할인율</th>
+            <th>최대 할인</th>
+            <th>최저가 승리 횟수</th>
+          </tr>
+      `;
+
+      discounts.forEach(d => {
+        const key = `${d.rate}_${d.max}`;
+        summaryHtml += `
+          <tr>
+            <td>${d.rate}%</td>
+            <td>${formatMoney(d.max)}</td>
+            <td class="${winCount[key] > 0 ? "best" : ""}">${winCount[key]}회</td>
+          </tr>
+        `;
+      });
+
+      summaryHtml += `</table>`;
+
+      if (bestOverall) {
+        summaryHtml += `
+          <div class="best" style="margin-top:10px;">
+            🏆 전체 최저 결제:
+            원가 ${formatMoney(bestOverall.price)} / ${bestOverall.productDiscount}% (최대 ${formatMoney(bestOverall.maxDiscount)})
+            → ${formatMoney(bestOverall.finalPayment)}
+            / 총 할인 ${bestOverall.totalDiscountRate.toFixed(2)}%
+          </div>
+        `;
+      }
+
+      output.innerHTML = html;
+      summaryBox.innerHTML = summaryHtml;
+
+      lastCSV = csv;
+      lastCopyText = copyText;
+
+      saveState();
+    }
+
+    function copyResult() {
+      if (!lastCopyText) {
+        alert("먼저 계산을 실행해야 복사할 수 있어요!");
+        return;
+      }
+
+      navigator.clipboard.writeText(lastCopyText)
+        .then(() => alert("결과가 클립보드에 복사되었습니다!"))
+        .catch(() => alert("복사 실패 (브라우저 권한 문제일 수 있음)"));
+    }
+
+    function downloadCSV() {
+      if (!lastCSV) {
+        alert("먼저 계산을 실행해야 CSV를 다운로드할 수 있어요!");
+        return;
+      }
+
+      const blob = new Blob([lastCSV], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "discount_result.csv";
+      a.click();
+
+      URL.revokeObjectURL(url);
+    }
+
+    function getTemplates() {
+      const raw = localStorage.getItem(TEMPLATE_KEY);
+      if (!raw) return {};
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return {};
+      }
+    }
+
+    function setTemplates(obj) {
+      localStorage.setItem(TEMPLATE_KEY, JSON.stringify(obj));
+    }
+
+    function refreshTemplateList() {
+      const templates = getTemplates();
+      const select = document.getElementById("templateSelect");
+
+      select.innerHTML = "";
+      const keys = Object.keys(templates);
+
+      const defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.textContent = "템플릿 선택 (없음)";
+      select.appendChild(defaultOpt);
+
+      keys.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        select.appendChild(opt);
+      });
+    }
+
+    // ✅ 템플릿 저장 (상품 + 할인율 + 최대할인 + 금액권 할인율까지 저장)
+    function saveTemplate() {
+      const name = prompt("저장할 템플릿 이름을 입력하세요:");
+      if (!name) return;
+
+      const voucherDiscount = document.getElementById("voucherDiscount").value;
+
+      const products = [...document.querySelectorAll(".productPrice")].map(x => x.value);
+      const discountRates = [...document.querySelectorAll(".discountRate")].map(x => x.value);
+      const discountMaxes = [...document.querySelectorAll(".discountMax")].map(x => x.value);
+
+      const templates = getTemplates();
+      templates[name] = { voucherDiscount, products, discountRates, discountMaxes };
+
+      setTemplates(templates);
+      refreshTemplateList();
+      alert(`템플릿 "${name}" 저장 완료!`);
+    }
+
+    // ✅ 템플릿 불러오기 (상품 + 할인율 + 최대할인 + 금액권 할인율까지 불러오기)
+    function loadTemplate() {
+      const select = document.getElementById("templateSelect");
+      const name = select.value;
+
+      if (!name) {
+        alert("불러올 템플릿을 선택하세요!");
+        return;
+      }
+
+      const templates = getTemplates();
+      const tpl = templates[name];
+      if (!tpl) return;
+
+      document.getElementById("voucherDiscount").value = tpl.voucherDiscount ?? 6;
+
+      // 상품 불러오기
+      document.getElementById("productList").innerHTML = "";
+      productCount = 0;
+
+      if (tpl.products && tpl.products.length > 0) {
+        tpl.products.forEach(p => addProduct(p));
+      } else {
+        addProduct();
+      }
+
+      // 할인율 불러오기
+      document.getElementById("discountList").innerHTML = "";
+      discountCount = 0;
+
+      if (tpl.discountRates && tpl.discountRates.length > 0) {
+        for (let i = 0; i < tpl.discountRates.length; i++) {
+          addDiscount(tpl.discountRates[i], tpl.discountMaxes?.[i] ?? 5000);
+        }
+      } else {
+        addDiscount(20, 5000);
+      }
+
+      saveState();
+      alert(`템플릿 "${name}" 불러오기 완료!`);
+    }
+
+    function deleteTemplate() {
+      const select = document.getElementById("templateSelect");
+      const name = select.value;
+
+      if (!name) {
+        alert("삭제할 템플릿을 선택하세요!");
+        return;
+      }
+
+      if (!confirm(`템플릿 "${name}" 을 삭제할까요?`)) return;
+
+      const templates = getTemplates();
+      delete templates[name];
+
+      setTemplates(templates);
+      refreshTemplateList();
+      alert(`템플릿 "${name}" 삭제 완료!`);
+    }
+
+    document.getElementById("voucherDiscount").addEventListener("input", saveState);
+
+    // 초기 로드
+    refreshTemplateList();
+
+    if (!loadState()) {
+      addProduct();
+      addDiscount(20, 5000);
+      saveState();
+    }
+  </script>
+</body>
+</html>
